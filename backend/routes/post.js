@@ -4,133 +4,128 @@ const requireLogin = require('../middleware/requireLogin.js');
 const router = express.Router();
 const Post = mongoose.model("Post");
 
-router.get('/allpost', requireLogin, (req,res) => {
-    Post.find()
-    .populate("postedBy", "_id name")
-    .populate("comments.postedBy", "_id name")
-    .then(posts => {
-        res.json({posts})
-    })
-    .catch(err => {
-        console.log(err)
-    })
-})
-
-router.get('/getsubpost', requireLogin, (req,res) => {
-    Post.find({postedBy:{$in:req.user.following}})
-    .populate("postedBy", "_id name")
-    .populate("comments.postedBy", "_id name")
-    .then(posts => {
-        res.json({posts})
-    })
-    .catch(err => {
-        console.log(err)
-    })
-})
-
-router.post('/createpost', requireLogin, (req,res) => {
-    const {title, body, pic} = req.body;
-    if (!title || !body || !pic) {
-        return res.status(422).json({error: "Please add all the fields"});
+router.get('/allpost', requireLogin, async (req, res) => {
+    try {
+        const posts = await Post.find()
+            .populate("postedBy", "_id name")
+            .populate("comments.postedBy", "_id name");
+        res.json({ posts });
+    } catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
     }
-    req.user.password = undefined;
-    const post = new Post({
-        title,
-        body,
-        photo:pic,
-        postedBy: req.user
-    })
-
-    post.save().then(result => {
-        res.json({post: result})
-    })
-    .catch(err => {
-        console.log(err)
-    })
 });
 
-router.get('/mypost', requireLogin, (req,res) => {
-    Post.find({postedBy: req.user._id})
-    .populate("postedBy", "_id name")
-    .then(mypost => {
-        res.json({mypost})
-    })
-    .catch(err => {
-        console.log(err)
-    })
-})
+router.get('/getsubpost', requireLogin, async (req, res) => {
+    try {
+        const posts = await Post.find({ postedBy: { $in: req.user.following } })
+            .populate("postedBy", "_id name")
+            .populate("comments.postedBy", "_id name");
+        res.json({ posts });
+    } catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+});
 
-router.put('/like', requireLogin, (req, res) => {
-    Post.findByIdAndUpdate(req.body.postId, {
-        $push:{likes:req.user._id}
-    }, {
-        new:true
-    })
-    .populate("comments.postedBy", "_id name")
-    .populate("postedBy", "_id name")
-    .exec((err, result) => {
-        if(err) {
-            return res.status(422).json({error:err})
-        } else {
-            res.json(result)
-        }
-    })
-})
+router.post('/createpost', requireLogin, async (req, res) => {
+    const { title, body, pic } = req.body;
+    if (!title || !body || !pic) {
+        return res.status(422).json({ error: "Please add all the fields" });
+    }
+    req.user.password = undefined;
+    try {
+        const post = new Post({
+            title,
+            body,
+            photo: pic,
+            postedBy: req.user
+        });
+        const result = await post.save();
+        res.json({ post: result });
+    } catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+});
 
-router.put('/unlike', requireLogin, (req, res) => {
-    Post.findByIdAndUpdate(req.body.postId, {
-        $pull:{likes:req.user._id}
-    }, {
-        new:true
-    })
-    .populate("comments.postedBy", "_id name")
-    .populate("postedBy", "_id name")
-    .exec((err, result) => {
-        if(err) {
-            return res.status(422).json({error:err})
-        } else {
-            res.json(result)
-        }
-    })
-})
+router.get('/mypost', requireLogin, async (req, res) => {
+    try {
+        const mypost = await Post.find({ postedBy: req.user._id })
+            .populate("postedBy", "_id name");
+        res.json({ mypost });
+    } catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+});
 
-router.put('/comment', requireLogin, (req, res) => {
+router.put('/like', requireLogin, async (req, res) => {
+    try {
+        const result = await Post.findByIdAndUpdate(req.body.postId, {
+            $push: { likes: req.user._id }
+        }, {
+            new: true
+        })
+            .populate("comments.postedBy", "_id name")
+            .populate("postedBy", "_id name");
+        res.json(result);
+    } catch (err) {
+        res.status(422).json({ error: err });
+    }
+});
+
+router.put('/unlike', requireLogin, async (req, res) => {
+    try {
+        const result = await Post.findByIdAndUpdate(req.body.postId, {
+            $pull: { likes: req.user._id }
+        }, {
+            new: true
+        })
+            .populate("comments.postedBy", "_id name")
+            .populate("postedBy", "_id name");
+        res.json(result);
+    } catch (err) {
+        res.status(422).json({ error: err });
+    }
+});
+
+router.put('/comment', requireLogin, async (req, res) => {
     const comment = {
         text: req.body.text,
         postedBy: req.user._id
     }
-    Post.findByIdAndUpdate(req.body.postId, {
-        $push:{comments:comment}
-    }, {
-        new:true
-    })
-    .populate("comments.postedBy", "_id name")
-    .populate("postedBy", "_id name")
-    .exec((err, result) => {
-        if(err) {
-            return res.status(422).json({error:err})
-        } else {
-            res.json(result)
-        }
-    })
-})
+    try {
+        const result = await Post.findByIdAndUpdate(req.body.postId, {
+            $push: { comments: comment }
+        }, {
+            new: true
+        })
+            .populate("comments.postedBy", "_id name")
+            .populate("postedBy", "_id name");
+        res.json(result);
+    } catch (err) {
+        res.status(422).json({ error: err });
+    }
+});
 
-router.delete('/deletepost/:postId', requireLogin, (req, res) => {
-    Post.findOne({_id:req.params.postId})
-    .populate("postedBy", "_id")
-    .exec((err, post) => {
-        if(err || !post) {
-            return res.status(422).json({error:err})
+router.delete('/deletepost/:postId', requireLogin, async (req, res) => {
+    try {
+        const post = await Post.findOne({ _id: req.params.postId })
+            .populate("postedBy", "_id");
+        if (!post) {
+            return res.status(422).json({ error: "Post not found" });
         }
-        if(post.postedBy._id.toString() === req.user._id.toString()) {
-            post.remove()
-            .then(result => {
-                res.json(result)
-            }).catch(err => {
-                console.log(err)
-            })
+        if (post.postedBy._id.toString() === req.user._id.toString()) {
+            const result = await post.remove();
+            res.json(result);
+        } else {
+            res.status(401).json({ error: "Unauthorized" });
         }
-    })
-})
+    } catch (err) {
+        console.log(err);
+        res.status(500).json({ error: "Internal server error" });
+    }
+});
 
 module.exports = router;

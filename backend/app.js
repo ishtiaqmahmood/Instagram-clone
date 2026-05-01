@@ -22,32 +22,23 @@ mongoose.connection.on('error', (err) => {
     console.log("Connected to mongo", err);
 });
 
-// register user.js in app.js
+// Models
 require('./models/user.js');
-// register post.js in app.js
 require('./models/post.js');
-// register auth.js in app.js
+
+// Routes
 app.use(require('./routes/auth.js'));
-// register post.js in app.js
 app.use(require('./routes/post.js'));
-// register user.js in app.js
 app.use(require('./routes/user.js'));
 
-// if(process.env.NODE_ENV=="production") {
-//     app.use(express.static('client/build'))
-//     const path = require('path')
-//     app.get("*", (req,res) => {
-//         res.sendFile(path.resolve(__dirname,'client','build','index.html'))
-//     })
-// }
-
+// Production settings
 if (process.env.NODE_ENV === "production") {
     const path = require('path')
     app.use(express.static(path.join(__dirname, "client/build")));
     app.get("*", (req, res) => {
       res.sendFile(path.resolve(__dirname, "client", "build", "index.html"));
     });
-  }
+}
 
 
 app.listen(PORT, () => {
