@@ -1,7 +1,7 @@
-const moogoose = require('mongoose');
-const {ObjectId} = moogoose.Schema.Types
+const mongoose = require('mongoose');
+const {ObjectId} = mongoose.Schema.Types
 
-const postSchema = new moogoose.Schema({
+const postSchema = new mongoose.Schema({
     title: {
         type: String,
         required: true
@@ -25,4 +25,4 @@ const postSchema = new moogoose.Schema({
     }
 })
 
-moogoose.model("Post", postSchema)
+mongoose.model("Post", postSchema)
